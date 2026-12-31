@@ -41,6 +41,14 @@ Check 'Second change replaces address' ($ip.Count -eq 1 -and $ip[0] -eq '192.168
 $gateway = (Get-NetRoute -InterfaceAlias $alias -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue).NextHop
 Check 'Gateway' ("$gateway" -eq '192.168.77.1') "$gateway"
 
+$bad = @()
+foreach ($n in 31..35) {
+    & $script -InterfaceAlias $alias -IPAddress "192.168.77.$n" -Gateway 192.168.77.1 -BackupPath $backup | Out-Null
+    $ip = @(Get-IPv4)
+    if ($ip.Count -ne 1 -or $ip[0] -ne "192.168.77.$n/24") { $bad += ($ip -join ',') }
+}
+Check 'Five changes in a row' ($bad.Count -eq 0) ($bad -join '; ')
+
 & $script -InterfaceAlias $alias -Dhcp -BackupPath $backup
 $dhcp = (Get-NetIPInterface -InterfaceAlias $alias -AddressFamily IPv4).Dhcp
 Check 'DHCP enabled' ("$dhcp" -eq 'Enabled') "$dhcp"

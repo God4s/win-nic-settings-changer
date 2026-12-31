@@ -97,6 +97,16 @@ function Clear-IPv4 {
         Remove-NetRoute -Confirm:$false
 }
 
+function Remove-ExtraIPv4 {
+    param([string]$Alias, [string]$Keep)
+    foreach ($attempt in 1..4) {
+        Get-NetIPAddress -InterfaceAlias $Alias -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.IPAddress -ne $Keep } |
+            Remove-NetIPAddress -Confirm:$false -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+    }
+}
+
 function Set-StaticAddress {
     Assert-IPv4 -Address $IPAddress -Name 'IPAddress'
     Assert-IPv4 -Address $Gateway -Name 'Gateway'
@@ -117,6 +127,7 @@ function Set-StaticAddress {
     }
     if ($Gateway) { $address.DefaultGateway = $Gateway.IPAddressToString }
     New-NetIPAddress @address | Out-Null
+    Remove-ExtraIPv4 -Alias $InterfaceAlias -Keep $address.IPAddress
 
     Set-DnsClientServerAddress -InterfaceAlias $InterfaceAlias -ServerAddresses ($Dns | ForEach-Object { $_.IPAddressToString })
 }
