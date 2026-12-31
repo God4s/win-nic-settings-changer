@@ -94,4 +94,11 @@ sudo apt install -y iproute2
 
 ## Windows skripto išbandymas
 
-Sintaksė ir visi režimai (`-List`, statinis adresas, `-Dhcp`, `-WhatIf`, klaidingi parametrai) patikrinti PowerShell 7 su Windows tinklo komandų imitacijomis. Tikrame Windows kompiuteryje dar neišbandyta, todėl pirmą kartą naudokite `-WhatIf` arba virtualią mašiną.
+Skriptas automatiškai bandomas Windows Server 2022 su Windows PowerShell 5.1 ir PowerShell 7 (GitHub Actions, `.github/workflows/windows-test.yml`). Paleidžiamas `-List` ir 13 patikrų: `-WhatIf` nieko nekeičia, statinis adresas, šliuzas, DNS, atsarginė kopija, keli keitimai iš eilės, grąžinimas į DHCP, klaidingi duomenys.
+
+Bandoma su virtualiu adapteriu. Su fiziniu Wi-Fi ar Ethernet adapteriu dar neišbandyta, todėl pirmą kartą naudokite `-WhatIf`.
+
+Bandant rasta ir pataisyta:
+
+- skriptas sustodavo, jei buvo adapteris be IPv4 sąsajos (pvz., priskirtas Hyper-V tiltui);
+- pakeitus adresą kartais likdavo ir laikinas 169.254.x.x adresas.
