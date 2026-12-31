@@ -18,7 +18,7 @@ printf '%-14s %s\n' "Data:" "$(date '+%F %T')"
 
 section "Sąsajos"
 printf '%-16s %-8s %-19s %-6s %s\n' "SASAJA" "BUSENA" "MAC" "MTU" "GREITIS"
-for path in /sys/class/net/*; do
+for path in /sys/class/net/*/; do
   dev=$(basename "$path")
   state=$(cat "$path/operstate" 2>/dev/null)
   mac=$(cat "$path/address" 2>/dev/null)
