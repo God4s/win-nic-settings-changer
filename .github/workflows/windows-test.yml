@@ -1,0 +1,24 @@
+name: windows-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['**.ps1', '.github/workflows/windows-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: List
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File .\nic-settings-changer.ps1 -List
+        shell: cmd
+      - name: Static, WhatIf, DHCP
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File .\.github\workflows\windows-test.ps1
+        shell: cmd
