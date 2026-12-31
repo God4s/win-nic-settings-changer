@@ -45,13 +45,16 @@ function Assert-IPv4 {
 
 function Get-AdapterSettings {
     param([string]$Alias)
-    $config = Get-NetIPConfiguration -InterfaceAlias $Alias
-    $ipInterface = Get-NetIPInterface -InterfaceAlias $Alias -AddressFamily IPv4
+    $ipInterface = Get-NetIPInterface -InterfaceAlias $Alias -AddressFamily IPv4 -ErrorAction SilentlyContinue
+    $config = $null
+    if ($ipInterface) {
+        $config = Get-NetIPConfiguration -InterfaceAlias $Alias
+    }
     [pscustomobject]@{
         Adapteris = $Alias
         DHCP      = $ipInterface.Dhcp
-        IPv4      = ($config.IPv4Address | ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }) -join ', '
-        Sliuzas   = ($config.IPv4DefaultGateway | ForEach-Object { $_.NextHop }) -join ', '
+        IPv4      = ($config.IPv4Address | Where-Object { $_ } | ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }) -join ', '
+        Sliuzas   = ($config.IPv4DefaultGateway | Where-Object { $_ } | ForEach-Object { $_.NextHop }) -join ', '
         DNS       = ($config.DNSServer | Where-Object { $_.AddressFamily -eq 2 } | ForEach-Object { $_.ServerAddresses }) -join ', '
     }
 }
@@ -139,6 +142,10 @@ if (-not (Test-Administrator)) {
 
 if (-not (Get-NetAdapter -Name $InterfaceAlias -ErrorAction SilentlyContinue)) {
     throw "Adapteris '$InterfaceAlias' nerastas. Sąrašas: .\nic-settings-changer.ps1 -List"
+}
+
+if (-not (Get-NetIPInterface -InterfaceAlias $InterfaceAlias -AddressFamily IPv4 -ErrorAction SilentlyContinue)) {
+    throw "Adapteris '$InterfaceAlias' neturi IPv4 sąsajos (pvz., priskirtas virtualiam tiltui), todėl jo keisti negalima."
 }
 
 if ($PSCmdlet.ParameterSetName -eq 'Static') {

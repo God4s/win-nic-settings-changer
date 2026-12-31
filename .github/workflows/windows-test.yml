@@ -15,7 +15,7 @@ jobs:
       matrix:
         shell: [powershell, pwsh]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: List
         run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File .\nic-settings-changer.ps1 -List
         shell: cmd

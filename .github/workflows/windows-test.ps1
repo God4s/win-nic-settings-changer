@@ -13,10 +13,13 @@ function Get-IPv4 {
 
 Write-Host "PowerShell $($PSVersionTable.PSVersion), $((Get-CimInstance Win32_OperatingSystem).Caption)"
 $main = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).InterfaceAlias
-$adapter = Get-NetAdapter | Where-Object { $_.Name -ne $main -and $_.Status -eq 'Up' } | Select-Object -First 1
+$spare = @(Get-NetAdapter | Where-Object { $_.Name -ne $main -and $_.Status -eq 'Up' })
+$withIp = @($spare | Where-Object { Get-NetIPInterface -InterfaceAlias $_.Name -AddressFamily IPv4 -ErrorAction SilentlyContinue })
+$bare = @($spare | Where-Object { $_.Name -notin $withIp.Name })
+$adapter = $withIp | Select-Object -First 1
 if (-not $adapter) { throw 'No spare adapter' }
 $alias = $adapter.Name
-Write-Host "Main: $main, test: $alias"
+Write-Host "Main: $main, test: $alias, without IPv4: $($bare.Name -join ', ')"
 
 $before = @(Get-IPv4)
 & $script -InterfaceAlias $alias -IPAddress 192.168.77.10 -Gateway 192.168.77.1 -WhatIf
@@ -49,6 +52,12 @@ Check 'Unknown adapter is rejected' ($message -match 'no-such-adapter') $message
 $message = ''
 try { & $script -InterfaceAlias $alias -IPAddress 'fe80::1' } catch { $message = $_.Exception.Message }
 Check 'IPv6 is rejected' ($message -match 'IPv4') $message
+
+foreach ($item in $bare) {
+    $message = ''
+    try { & $script -InterfaceAlias $item.Name -Dhcp } catch { $message = $_.Exception.Message }
+    Check "Adapter without IPv4 is rejected: $($item.Name)" ($message -match 'IPv4') $message
+}
 
 Write-Host "Failed: $failed"
 exit $failed
