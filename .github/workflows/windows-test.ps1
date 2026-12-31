@@ -13,10 +13,15 @@ function Get-IPv4 {
 
 Write-Host "PowerShell $($PSVersionTable.PSVersion), $((Get-CimInstance Win32_OperatingSystem).Caption)"
 $main = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).InterfaceAlias
-$spare = @(Get-NetAdapter | Where-Object { $_.Name -ne $main -and $_.Status -eq 'Up' })
-$withIp = @($spare | Where-Object { Get-NetIPInterface -InterfaceAlias $_.Name -AddressFamily IPv4 -ErrorAction SilentlyContinue })
-$bare = @($spare | Where-Object { $_.Name -notin $withIp.Name })
-$adapter = $withIp | Select-Object -First 1
+Start-Service docker -ErrorAction SilentlyContinue
+foreach ($attempt in 1..30) {
+    $spare = @(Get-NetAdapter | Where-Object { $_.Name -ne $main -and $_.Status -eq 'Up' })
+    $withIp = @($spare | Where-Object { Get-NetIPInterface -InterfaceAlias $_.Name -AddressFamily IPv4 -ErrorAction SilentlyContinue })
+    $bare = @($spare | Where-Object { $_.Name -notin $withIp.Name })
+    $adapter = $withIp | Select-Object -First 1
+    if ($adapter) { break }
+    Start-Sleep -Seconds 2
+}
 if (-not $adapter) { throw 'No spare adapter' }
 $alias = $adapter.Name
 Write-Host "Main: $main, test: $alias, without IPv4: $($bare.Name -join ', ')"
