@@ -69,6 +69,29 @@ Get-NetIPConfiguration -InterfaceAlias "Ethernet"
 ipconfig /all
 ```
 
-## Išbandymas
+## Linux: linux-nic-info.sh
+
+Bash skriptas, kuris parodo Linux kompiuterio tinklo informaciją: sistemą, sąsajas (būsena, MAC, MTU, greitis), IPv4 ir IPv6 adresus, maršrutus ir numatytąjį šliuzą, DNS, `/etc/hosts`, NetworkManager (jei yra), ARP kaimynus ir klausomus prievadus.
+
+Išbandyta: AlmaLinux 10, Ubuntu 24.04.
+
+```bash
+chmod +x linux-nic-info.sh
+./linux-nic-info.sh
+```
+
+Jei nėra `ip` arba `ss` komandų:
+
+```bash
+sudo dnf install -y iproute
+```
+
+Ubuntu / Debian:
+
+```bash
+sudo apt install -y iproute2
+```
+
+## Windows skripto išbandymas
 
 Sintaksė ir visi režimai (`-List`, statinis adresas, `-Dhcp`, `-WhatIf`, klaidingi parametrai) patikrinti PowerShell 7 su Windows tinklo komandų imitacijomis. Tikrame Windows kompiuteryje dar neišbandyta, todėl pirmą kartą naudokite `-WhatIf` arba virtualią mašiną.
